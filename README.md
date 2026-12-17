@@ -74,5 +74,4 @@ GitHub: [bilalkashif417-boop](https://github.com/bilalkashif417-boop)
 
 ## Workflow Screenshot
 
-![Tavolo Multan AI Workflow](tavolo-workflow.png)
-
+![Tavolo Multan AI Workflow](Tavolo-workflow.png)
