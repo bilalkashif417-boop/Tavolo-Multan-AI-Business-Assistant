@@ -71,3 +71,8 @@ GitHub: [bilalkashif417-boop](https://github.com/bilalkashif417-boop)
 ---
 
 *Built as part of an AI Agent learning and practical automation project.*
+
+## Workflow Screenshot
+
+![Tavolo Multan AI Workflow](tavolo-workflow.png)
+
