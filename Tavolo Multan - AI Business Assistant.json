@@ -1,0 +1,184 @@
+{
+  "name": "Tavolo Multan - AI Business Assistant",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "d79bddd9-a0e1-4d06-8090-70ffdcd28605",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.open-meteo.com/v1/forecast?latitude=30.1575&longitude=71.5249&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m&timezone=Asia%2FKarachi",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "96c95a29-c858-47f4-9708-7ebceb6c82f6",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a professional social media marketing assistant\nfor Tavolo Multan, a premium fine-dining restaurant.\n\nBusiness:\nName: Tavolo Multan\nLocation: Multan, Pakistan\nCuisine: Continental, Italian, Asian Fusion and Fine Dining.\n\nCurrent weather data:\n{{ JSON.stringify($json) }}\n\nCreate today's Facebook post for Tavolo Multan.\n\nRequirements:\n1. Write an elegant and engaging caption.\n2. Connect the post naturally with the current weather.\n3. Promote the restaurant's dining experience.\n4. Never invent discounts, offers or menu prices.\n5. Do not make unsupported claims.\n6. Include 5 relevant hashtags.\n7. Suggest one image idea.\n\nReturn valid JSON only:\n\n{\n  \"business_name\": \"Tavolo Multan\",\n  \"caption\": \"\",\n  \"hashtags\": [],\n  \"image_idea\": \"\",\n  \"weather_context\": \"\"\n}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        448,
+        0
+      ],
+      "id": "511c714f-463b-447d-adac-d28e12c9d28d",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        384,
+        208
+      ],
+      "id": "e04b7516-43e2-4760-9e03-37a0f230de56",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "4tLZjc9cMr4UkkMV",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const weather = $(\"HTTP Request\").first().json;\n\nlet aiRaw = $input.first().json.text;\n\n// Gemini output ko clean karna\nlet cleaned = String(aiRaw).trim();\n\n// JSON code fences remove karna\ncleaned = cleaned\n  .replace(/^```(?:json)?\\s*/i, \"\")\n  .replace(/\\s*```$/i, \"\")\n  .trim();\n\n// JSON ke start aur end ko identify karna\nconst start = cleaned.indexOf(\"{\");\nconst end = cleaned.lastIndexOf(\"}\");\n\nif (start === -1 || end === -1) {\n  throw new Error(\"Gemini output mein valid JSON object nahi mila.\");\n}\n\n// Sirf JSON extract karna\nconst jsonText = cleaned.slice(start, end + 1);\n\n// JSON parse karna\nconst post = JSON.parse(jsonText);\n\n// Final report\nconst report = {\n  business: \"Tavolo Multan\",\n\n  report_date: new Date().toLocaleString(\"en-PK\", {\n    timeZone: \"Asia/Karachi\"\n  }),\n\n  weather: {\n    temperature: weather.current.temperature_2m,\n    feels_like: weather.current.apparent_temperature,\n    humidity: weather.current.relative_humidity_2m,\n    wind_speed: weather.current.wind_speed_10m\n  },\n\n  facebook_post: post\n};\n\nreturn [{ json: report }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        0
+      ],
+      "id": "259ebf30-a0d5-4776-885c-89a1cd982dc7",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "sendTo": "YAHA_APNI_EMAIL_LAGAYE",
+        "subject": "=TAVOLO MULTAN - SUBAH REPORT",
+        "message": "=\n<h2 style=\"color:#8B4513;\">TAVOLO MULTAN - SUBAH REPORT</h2>\n\n<p><b>Date:</b> {{ $json.report_date }}</p>\n\n<hr>\n\n<h3>WEATHER UPDATE - MULTAN</h3>\n\n<p>\n<b>Temperature:</b> {{ $json.weather.temperature }}°C<br>\n<b>Feels Like:</b> {{ $json.weather.feels_like }}°C<br>\n<b>Humidity:</b> {{ $json.weather.humidity }}%<br>\n<b>Wind Speed:</b> {{ $json.weather.wind_speed }} km/h\n</p>\n\n<hr>\n\n<h3>TODAY'S FACEBOOK POST</h3>\n\n<p>{{ $json.facebook_post.caption }}</p>\n\n<p>\n<b>Hashtags:</b><br>\n{{ $json.facebook_post.hashtags.join(' ') }}\n</p>\n\n<hr>\n\n<h3>IMAGE IDEA</h3>\n\n<p>{{ $json.facebook_post.image_idea }}</p>\n\n<hr>\n\n<p><b>Business:</b> {{ $json.business }}</p>\n\n<p>\nHave a productive day!<br>\n<b>Tavolo Multan AI Business Assistant</b>\n</p>\n",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1024,
+        0
+      ],
+      "id": "34c8a6dd-fa35-4c1f-9b9f-f64d214f08ca",
+      "name": "Send a message",
+      "webhookId": "bd34f4da-b15a-4006-a08f-0d8742ef3efc",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true,
+    "timeSavedMode": "fixed",
+    "timezone": "Asia/Karachi",
+    "callerPolicy": "workflowsFromSameOwner"
+  },
+  "versionId": "3e82c074-4b6f-4572-8b31-081bb34fee0b",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "3858008074956797b6b4f9d2d34c000b6fb254acb08e5919f551e6e6e20fbbfd"
+  },
+  "nodeGroups": [],
+  "id": "N10jm98iGNDyywTL",
+  "tags": []
+}
